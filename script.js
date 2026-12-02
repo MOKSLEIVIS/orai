@@ -23,7 +23,22 @@ const weatherConditionImages = {
     "partly-cloudy": "cloudy-day.png",
     "light-rain": "rainy-day.png",
     "rain": "rainy-day.png",
-    "cloudy-with-sunny-intervals": "cloudy-day.png"
+    "cloudy-with-sunny-intervals": "cloudy-day.png",
+    "heavy-snow": "snow.png",
+    "snowy": "snow.png"
+};
+
+const weatherConditionText = {
+    "cloudy": "debesuota",
+    "light-rain": "lengvas lietus",
+    "rain": "lietus",
+    "fog": "rukas",
+    "partly-cloudy": "debesuota su pragiedruliais",
+    "clear": "giedra",
+    "sleet": "šlapdriba",
+    "heavy-snow": "smarkus sniegas",
+    "snowy": "snieguota",
+    "light-rain": "lengvas lietus"
 };
 
 async function fetchCitiesFromArray(citiesArray, citiesElement, addDeleteButton, dateToCompare) {
@@ -37,7 +52,8 @@ async function fetchCitiesFromArray(citiesArray, citiesElement, addDeleteButton,
         const json = await res.json();
 
         if (json["error"] !== null && json["error"] !== undefined) {
-            console.log(json);
+            // console.log(json);
+            return;
         }
 
         const cityContainer = document.createElement("div");
@@ -63,13 +79,21 @@ async function fetchCitiesFromArray(citiesArray, citiesElement, addDeleteButton,
             timeTempElement.appendChild(timeTempTime);
 
             const timeTempTemp = document.createElement("p");
-            timeTempTemp.textContent = `${tempObj["airTemperature"]} ℃`;
+            timeTempTemp.textContent = `Temperatūra: ${tempObj["airTemperature"]} ℃`;
             timeTempElement.appendChild(timeTempTemp);
+
+            const timeTempFeelTemp = document.createElement("p");
+            timeTempFeelTemp.textContent = `Jutiminė temperatūra: ${tempObj["feelsLikeTemperature"]} ℃`;
+            timeTempElement.appendChild(timeTempFeelTemp);
 
             const timeTempIcon = document.createElement("img");
             timeTempIcon.src = `./images/${weatherConditionImages[tempObj["conditionCode"]]}`;
             timeTempIcon.alt = tempObj["conditionCode"];
             timeTempElement.appendChild(timeTempIcon);
+
+            const timeTempIText = document.createElement("p");
+            timeTempIText.textContent = `${weatherConditionText[tempObj["conditionCode"]] !== undefined ? weatherConditionText[tempObj["conditionCode"]] : tempObj["conditionCode"]}`;
+            timeTempElement.appendChild(timeTempIText);
 
             tempsContainerElement.appendChild(timeTempElement);
         }
@@ -95,11 +119,28 @@ async function fetchCitiesFromArray(citiesArray, citiesElement, addDeleteButton,
     }
 }
 
+async function cityExists(city) {
+    const res = await fetch(`https://api.meteo.lt/v1/places/${city}`, {
+        method: "GET"
+    });
+
+    const json = await res.json();
+
+    return json["error"] !== null && json["error"] !== undefined ? false : true;
+}
+
+const addCityErrorP = document.getElementById("city-error-p");
+
 const addCityForm = document.getElementById("add-city-form");
 addCityForm.addEventListener("submit", async (e) => {
     e.preventDefault();
 
     const inputElement = document.getElementById("add-city-input");
+
+    if (inputElement.value.length === 0) {
+        addCityErrorP.textContent = "Miesto pavadinimas negali buti tuscias!";
+        return;
+    }
 
     const savedCities = localStorage.getItem("savedCities");
 
@@ -109,22 +150,24 @@ addCityForm.addEventListener("submit", async (e) => {
     }
 
     const parsedSavedCities = JSON.parse(savedCities);
+
+    if (parsedSavedCities.includes(inputElement.value)) {
+        addCityErrorP.textContent = "Negalima prideti to pacio miesto 2 kartus!";
+        return;
+    }
+
+    if (!cityExists(inputElement.value)) {
+        addCityErrorP.textContent = "Tokio miesto nera!";
+        return;
+    }
+
     parsedSavedCities.push(inputElement.value);
     localStorage.setItem("savedCities", JSON.stringify(parsedSavedCities));
 
+    addCityErrorP.textContent = "";
+
     await fetchCitiesFromArray(parsedSavedCities, document.getElementById("added-cities"), true, new Date());
 });
-
-// let currentDate = "today";
-// const selectDateElement = document.getElementById("date");
-// selectDateElement.addEventListener("click", async () => {
-//     if (selectDateElement.value === currentDate) return;
-
-//     // console.log(selectDateElement.value);
-//     currentDate = selectDateElement.value;
-
-//     await fetchAllData(currentDate === "today" ? new Date() : addDaysToCurrentDate(1));
-// });
 
 async function fetchAllData(dateToCompare) {
     await fetchCitiesFromArray(mainCities, document.getElementById("main-cities"), false, dateToCompare);
