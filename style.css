@@ -29,6 +29,17 @@ form {
     border-radius: 0.25em;
 }
 
+.add-city-container {
+    background-color: rgb(255, 255, 255);
+}
+
+.add-city-container p {
+    color: rgb(255, 0, 0);
+    /* border: solid 1px rgb(255, 0, 0); */
+    padding: 0 0.5em;
+    margin: 0.1em 0.5em 0 0.5em;
+}
+
 .temps-container {
     display: flex;
     flex-direction: row;
